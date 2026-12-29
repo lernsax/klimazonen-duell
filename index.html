@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klimazonen-Duell</title>
+<link rel="stylesheet" href="look.css">
+<style>
+/* VOICE: Rennspiel, aber klare, einfache Sätze
+   IDEA: Splitscreen-Rennen vom Pol zum Äquator. Die Antwort ist die Spur: Jedes Tor ist eine Klimazone
+   PICTURE: zwei Verfolgerkameras mit echter Straße, Landschaft und Gegner im Bild
+   COLOUR and TYPE: Team Blau gegen Team Orange, Zonenfarben an den Toren; Bebas Neue + Atkinson Hyperlegible
+   LAYOUT: links und rechts je Straße und Fragenfeld, in der Mitte die Strecke */
+html,body{height:100%;overscroll-behavior:none}
+body{height:100vh;height:100dvh;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr);background:#05080c}
+.t{--a:var(--c);display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+.sicht{position:relative;overflow:hidden;min-height:0;background:#0a1118}
+.sicht canvas{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:absolute;left:0;right:0;top:0;padding:10px 16px;display:flex;justify-content:space-between;align-items:start;gap:10px;pointer-events:none;text-shadow:0 2px 8px #000}
+.hud b{display:block;font:400 clamp(26px,2.7vw,44px)/.95 Bebas,Impact,sans-serif;color:var(--c);letter-spacing:.02em}
+.hud b,.hud span{white-space:nowrap}.hud span{font-weight:700;font-size:clamp(16px,1.3vw,21px)}
+.hud>div:last-child{text-align:right}
+.hud .pl{font:400 clamp(40px,4.4vw,70px)/.85 Bebas,Impact,sans-serif;color:#fff}
+.feld{border-top:4px solid var(--c);background:linear-gradient(#121b25,#0b1118);padding:12px 18px 14px;height:clamp(322px,43.5vh,480px);overflow:auto;display:grid;align-content:start;gap:9px}
+.feld.ruht{opacity:.55}
+.feld h2{font-size:clamp(28px,2.6vw,42px);line-height:1;color:var(--c)}
+.q{font-size:clamp(19px,1.75vw,28px)}
+.opts.zu{grid-template-columns:repeat(2,minmax(0,1fr))}.opts.zu .opt{min-height:46px;padding:5px 12px;font-size:17px}.msg.mit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:center}.msg.mit b{grid-column:1/-1}.msg .btn:disabled{opacity:.35;box-shadow:none}
+.kurz .kl{display:none}.kurz .q{font-size:clamp(17px,1.4vw,22px);color:var(--soft)}.data.mini div{padding:2px 10px;display:flex;gap:4px 8px;flex-wrap:wrap;align-items:baseline}.data.mini span{font-size:14px}.data.mini b{font-size:17px}
+.kl{color:var(--soft);font-weight:700;font-size:17px;margin-bottom:2px}
+.opts{gap:8px}.opt{min-height:66px;padding:8px 10px;font-size:clamp(17px,1.35vw,21px);line-height:1.2}
+.opt.z,.opt.abc{background:linear-gradient(0deg,color-mix(in srgb,var(--c) 42%,var(--fl)),var(--fl) 75%);border-bottom:6px solid var(--c)}
+.opt.z.right,.opt.abc.right{background:#15653f}.opt.z.wrong,.opt.abc.wrong{background:#63202a}.opt.abc{text-align:left}.opt i{font:400 26px/1 Bebas,Impact,sans-serif;color:var(--c);margin-right:6px}
+.data{gap:8px}.data div{padding:4px 12px}.data b{font-size:21px}.data span{font-size:15px}
+.btn{min-height:48px;padding:4px 18px}
+.knapp{display:none}.nitro{border-color:#ff5d6c;color:#ffb3ba}
+.mitte{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 6px;background:#05080c;font-size:14px;font-weight:700;text-align:center}
+.bahn{position:relative;flex:1;width:16px;border-radius:8px;background:linear-gradient(0deg,#5fd3f3 0 26%,#a3d94a 26% 55%,#ffb347 55% 74%,#19d38f 74%);margin:6px 0}
+.bahn i{position:absolute;left:-3px;right:-3px;height:2px;background:#05080c}
+.bahn b{position:absolute;bottom:var(--y);width:30px;height:22px;margin-bottom:-11px;border-radius:6px;background:var(--c);color:#061018;display:grid;place-items:center;font-size:14px;box-shadow:0 0 12px var(--c)}
+#m0{right:19px}#m1{left:19px}
+.rund{width:64px;min-height:48px;padding:2px;border-radius:10px;border:2px solid var(--line);background:#0f161e;font-size:14px;font-weight:700;line-height:1.15}
+.ov{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:14px;overflow:auto;background:rgba(3,6,10,.45)}
+.ov[hidden]{display:none}
+.karte{width:min(860px,100%);background:rgba(9,14,20,.94);border:2px solid #fff3;border-radius:14px 34px;padding:clamp(18px,2.6vw,34px);display:grid;gap:14px;box-shadow:0 20px 70px #000}
+.karte h1{font-size:clamp(44px,6.5vw,92px);line-height:.88}
+.karte h1 em{font-style:normal;color:var(--t0)}.karte h1 em+em{color:var(--t1)}
+.karte .go{--a:#ffe14d;font-size:22px;min-height:62px;padding:8px 34px}
+.modi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.modi button{text-align:left;padding:12px 18px;border-radius:8px 20px;border:2px solid var(--line);background:var(--fl)}
+.modi button[aria-pressed=true]{border-color:#ffe14d;box-shadow:0 0 0 1px #ffe14d}
+.modi b{display:block;font:400 28px/1.1 Bebas,Impact,sans-serif;letter-spacing:.02em}
+details{color:var(--soft);font-size:16px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+.ampel{position:fixed;z-index:4;left:50%;top:16%;transform:translateX(-50%);display:flex;gap:16px;background:#0a0f15;border:3px solid #35424e;border-radius:18px;padding:14px 20px}
+.ampel[hidden]{display:none}
+.ampel i{width:clamp(44px,6vw,84px);aspect-ratio:1;border-radius:50%;background:#1b232b;box-shadow:inset 0 0 12px #000}
+.ampel i.r{background:#ff3b3b;box-shadow:0 0 34px #ff3b3b}.ampel i.g{background:#37e07c;box-shadow:0 0 34px #37e07c}
+@media(max-width:1100px){.feld{height:clamp(330px,49vh,470px)}.nitro{font-size:16px;padding:4px 12px}.msg.mit{grid-template-columns:minmax(0,1fr)}.msg.mit .btn{justify-self:start}.opts{grid-template-columns:repeat(2,minmax(0,1fr))}.opts.long{grid-template-columns:1fr}.opt{min-height:54px}.opts.long .opt{min-height:46px}}
+/* iPad quer */
+@media(min-width:701px) and (max-width:1250px) and (orientation:landscape){.feld{height:clamp(318px,49vh,430px);padding:9px 14px 10px;gap:7px}.q{font-size:18px;line-height:1.22}.kl{font-size:15px;margin:0}.kurz .q{font-size:16px}
+.opts{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.opts.long{grid-template-columns:repeat(3,minmax(0,1fr))}.opts.zu{grid-template-columns:repeat(2,minmax(0,1fr))}.opt,.opts.long .opt{min-height:58px;padding:4px 7px;font-size:16px;line-height:1.16}.opt.abc{font-size:15px}.opt i{font-size:21px;margin-right:4px}.opts.zu .opt{min-height:42px;font-size:16px}
+.btn{min-height:46px}.msg{padding:7px 14px;font-size:16px;line-height:1.32}.msg b{font-size:18px}.msg.mit{grid-template-columns:minmax(0,1fr) auto}
+.data{gap:6px}.data div{flex:1 1 0;padding:3px 9px}.data span{font-size:13px;white-space:nowrap}.data b{font-size:17px}.data.mini div{display:block}.data.mini b{font-size:15px}.data.mini span{font-size:12px}}
+/* iPad hochkant */
+@media(min-width:701px) and (orientation:portrait){.feld{height:clamp(526px,56vh,680px)}}
+/* Handy und schmale Tablets: immer noch links und rechts */
+@media(max-width:700px){.lang{display:none}.knapp{display:inline}body{grid-template-columns:minmax(0,1fr) 46px minmax(0,1fr)}
+.feld{height:62vh;height:62dvh;padding:8px 8px 10px;gap:7px;border-top-width:3px}.feld h2{font-size:24px}
+.hud{padding:6px 7px}.hud b{font-size:19px}.hud span{font-size:13px}.hud .pl{font-size:32px}
+.q,.kurz .q{font-size:16px;line-height:1.25}.kl{font-size:13px}.opts,.opts.zu,.opts.long{grid-template-columns:minmax(0,1fr);gap:6px}
+.opt,.opts.long .opt,.opts.zu .opt{min-height:44px;padding:4px 9px;font-size:15px;border-radius:5px 12px}.opt.z,.opt.abc{border-bottom-width:4px}.opt i{font-size:20px}
+.row{gap:6px}.btn,.nitro{min-height:44px;padding:2px 10px;font-size:14px;line-height:1.15}
+.data,.data.mini{gap:4px}.data div,.data.mini div{flex:1 1 100%;display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:2px 8px}.data span,.data.mini span{font-size:12px}.data b,.data.mini b{font-size:15px;white-space:normal;text-align:right}
+.msg{padding:7px 10px;font-size:15px;line-height:1.3}.msg b{font-size:16px}
+.mitte{font-size:10px;padding:8px 1px;gap:5px}.bahn{width:10px}.bahn b{width:17px;height:20px;font-size:12px;border-radius:4px}#m0{right:12px}#m1{left:12px}.rund{width:42px;font-size:11px;padding:1px;min-height:44px}
+.modi{grid-template-columns:1fr}}
+@media(max-width:380px){.hud b{font-size:17px}.hud span{font-size:12px}.hud .pl{font-size:27px}}
+@media(max-width:700px){.row .btn{flex:1 1 auto;padding:2px 7px}}
+/* Handy quer */
+@media(max-height:560px) and (min-width:560px){body{grid-template-columns:minmax(0,1fr) 58px minmax(0,1fr)}
+.feld{height:59vh;height:59dvh;padding:7px 12px;gap:6px;border-top-width:3px}.feld h2{font-size:24px}.q,.kurz .q{font-size:16px;line-height:1.2}.kl{display:none}
+.opts{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.opts.long{grid-template-columns:repeat(3,minmax(0,1fr))}.opts.zu{grid-template-columns:repeat(2,minmax(0,1fr))}.opt,.opts.long .opt,.opts.zu .opt{min-height:44px;padding:3px 6px;font-size:14px;line-height:1.12}
+.btn,.nitro{min-height:42px;padding:2px 12px;font-size:14px}.data div{padding:1px 8px;display:flex;gap:6px;flex:1 1 auto;align-items:baseline}.data span{font-size:12px}.data b{font-size:15px}
+.msg{padding:5px 10px;font-size:14px;line-height:1.25}.msg b{font-size:16px}.msg.mit{grid-template-columns:minmax(0,1fr) auto}
+.hud{padding:5px 10px}.hud b{font-size:20px}.hud span{font-size:13px}.hud .pl{font-size:32px}.mitte{font-size:11px;padding:6px 2px;gap:4px}.rund{width:52px;min-height:40px;font-size:11px}.bahn b{width:19px;height:18px;font-size:12px}#m0{right:17px}#m1{left:17px}}
+</style>
+</head>
+<body>
+<section class="t" id="t0" style="--c:var(--t0)"><div class="sicht"><canvas id="c0" role="img" aria-label="Rennstrecke von Team Blau"></canvas><div class="hud"><div><b>Team Blau</b><span id="k0"></span></div><div><div class="pl" id="p0"></div><span id="v0"></span></div></div></div><div class="feld" id="in0" aria-live="polite"></div></section>
+<div class="mitte"><span>Äquator</span><div class="bahn" id="bahn"></div><span>Pol</span><button class="rund" id="ton">Ton: aus</button><button class="rund" id="reset">Neu starten</button></div>
+<section class="t" id="t1" style="--c:var(--t1)"><div class="sicht"><canvas id="c1" role="img" aria-label="Rennstrecke von Team Orange"></canvas><div class="hud"><div><b>Team Orange</b><span id="k1"></span></div><div><div class="pl" id="p1"></div><span id="v1"></span></div></div></div><div class="feld" id="in1" aria-live="polite"></div></section>
+<div class="ampel" id="ampel" hidden><i></i><i></i><i></i></div>
+<div class="ov" id="ov"><div class="karte" id="karte"></div></div>
+<script src="fragen.js"></script>
+<script src="buehne.js"></script>
+<script src="strasse.js"></script>
+<script>
+{
+/* Regeln: 10 Tore, je 1.000 km. Richtiges Tor = weiter, Nitro-Frage = 2 Tore, falsches Tor = Vollbremsung und neue Frage.
+   Modus 'tempo': beide gleichzeitig. Modus 'ab': abwechselnd, ohne Zeitdruck. Die Autos warten, bis beide Antworten da sind. */
+const ABC=['#5fd3f3','#ffd84a','#ff7ac0'],KURZ=['Polar','Gemäßigt','Subtropen','Tropen'];
+let modus='tempo',first=0,R=null,uhr=0,bereit=false,askT=null;
+const A=[neuesAuto(0),neuesAuto(1)],S=[neueSicht($('c0'),A[0],A[1]),neueSicht($('c1'),A[1],A[0])];
+$('bahn').innerHTML=Array.from({length:9},(_,i)=>`<i style="bottom:${(i+1)*10}%"></i>`).join('')+[0,1].map(t=>`<b id="m${t}" style="--c:var(--t${t});--y:0%" aria-label="${T[t]}"></b>`).join('');
+const decks={e:[],h:[]};
+function zieh(k){const src=k==='h'?HARD:EASY;if(!decks[k].length)decks[k]=misch([...src.keys()]);return alsFrage(src[decks[k].pop()])}
+const feld=(t,h,ruht)=>{$('in'+t).innerHTML=h;$('in'+t).classList.toggle('ruht',!!ruht)};
+
+function frage(c,nitro){
+ const q=zieh(nitro?'h':'e'),o=antworten(q).map((x,i)=>({...x,c:x.c||ABC[i]}));
+ Object.assign(c,{phase:'frage',q,o,nitro,zu:false});
+ c.tor={k:c.p+1,farben:o.map(x=>x.c),texte:o.map((x,i)=>q.z!==undefined?KURZ[i]:'ABC'[i]),status:'offen'};
+ malFrage(c);
+}
+function malFrage(c,msg='',wahl=-1){
+ const q=c.q,zone=q.z!==undefined;
+ feld(c.t,`<div class="${c.zu?'kurz':''}">${q.easy?'<p class="kl">In welcher <span class="lang">Klimazone</span><span class="knapp">Zone</span> ist das?</p>':c.nitro?'<p class="kl" style="color:#ff9aa4">Nitro-Frage: 2.000 km</p>':''}<p class="q">${q.q}</p></div>${datenHtml(q).replace('"data"',c.zu?'"data mini"':'"data"')}
+ <div class="opts ${zone?'':'long'} ${c.zu?'zu':''}">${c.o.map((o,i)=>c.zu&&!o.ok&&i!==wahl?'':`<button class="opt ${zone?'z':'abc'} ${c.zu&&o.ok?'right':i===wahl?'wrong':''}" style="--c:${o.c}" data-do="ans" data-i="${i}" ${c.zu?'disabled':''}>${zone?'':`<i>${'ABC'[i]}</i>`}${o.t}</button>`).join('')}</div>${msg}
+ ${c.zu?'':`<div class="row">${!c.nitro&&c.p<=GOAL-2?'<button class="btn nitro" data-do="nitro"><span class="lang">Nitro wagen: schwere Frage, 2.000 km</span><span class="knapp">Nitro: 2.000 km</span></button>':''}<button class="btn" data-do="say">Vorlesen</button></div>`}`);
+}
+function antwort(c,i){
+ if(c.phase!=='frage'||R.ende)return;
+ const ok=c.o[i].ok,n=c.nitro?2:1,spur=spurX(i,c.o.length);c.zu=true;c.tor.wahl=i;c.tor.richtig=c.o.findIndex(o=>o.ok);c.tor.status=ok?'richtig':'falsch';still();ton(ok?'ja':'nein');
+ if(ok)c.ok++;else{c.phase='falsch';c.spur=spur;c.rot=uhr+1.8;c.fehl++;if(!R.miss.includes(c.q))R.miss.push(c.q)}
+ if(modus==='ab')return gemerkt(c,ok,n,spur,i);
+ if(ok){c.p+=n;c.spur=spur;c.phase='fahrt';c.ab=uhr+2.8;setTimeout(()=>ton('flug'),180);
+  malFrage(c,`<div class="msg ok"><b>${c.nitro?'Richtig! Nitro: 2.000 km!':'Richtig! Vollgas!'}</b>${c.q.w}</div>`);
+ }else{
+  malFrage(c,`<div class="msg no mit"><b>Falsches Tor! Richtig ist: ${richtig(c.q)}.</b><span>${c.q.w}</span><button class="btn go" data-do="weiter" disabled>Weiter fahren</button></div>`,i);
+  const b=$('in'+c.t).querySelector('[data-do=weiter]');setTimeout(()=>{b.disabled=false},1800);
+ }
+}
+// ---------- Modus 'ab': Pause, bis beide Antworten da sind. Dann fahren beide Autos gleichzeitig ----------
+function warten(c){c.phase='warten';c.tor=null;c.spur=c.heim;feld(c.t,`<h2>Kurze Pause</h2><p class="q">${who(1-c.t)} ist dran.</p>`,true)}
+function runde(){R.ab=0;warten(A[1-R.first]);const a=A[R.first];a.spur=a.heim;frage(a,false)}
+function gemerkt(c,ok,n,spur,i){
+ const erster=c.t===R.first,b=A[1-c.t];c.plus=ok?n:0;c.ziehe=spur;if(ok)c.phase='warten';
+ malFrage(c,`<div class="msg ${ok?'ok':'no'} mit"><b>${ok?(n===2?'Richtig! Nitro!':'Richtig!'):`Falsches Tor! Richtig ist: ${richtig(c.q)}.`}</b><span>${c.q.w}</span>${erster?'':'<button class="btn go" data-do="weiter" disabled>Weiter</button>'}</div>${erster?`<p class="kl" id="pau">Pause! ${who(b.t)} ist dran. Dann fahren beide Autos los.</p>`:''}`,i);
+ if(erster){b.spur=b.heim;return frage(b,false)}
+ const x=$('pau');if(x)x.remove();R.ab=uhr+2.4;
+ for(const a of A)if(a.plus){a.p+=a.plus;a.spur=a.ziehe;a.phase='fahrt'}
+ if(A.some(a=>a.plus))setTimeout(()=>ton('flug'),180);
+}
+function schrittAb(){
+ for(const c of A){
+  if(c.phase==='falsch'&&uhr>c.rot){c.phase='halt';c.spur=c.x} // nach der Vollbremsung ruhig stehen
+  if(c.phase==='fahrt'&&c.z>=c.p*D+900){c.phase='warten';c.tor=null;c.spur=c.heim}
+ }
+ if(!R.ab||uhr<R.ab||A.some(c=>c.phase==='fahrt'))return;
+ R.ab=0;if(A.some(c=>c.p>=GOAL))return ende();
+ const b=$('in'+(1-R.first)).querySelector('[data-do=weiter]');if(b)b.disabled=false;
+}
+function schritt(dt){
+ uhr+=dt;for(const c of A)fahre(c,dt);
+ if(!R)return;
+ if(R.start&&uhr>R.start){R.start=0;$('ampel').hidden=true;if(modus==='ab')runde();else A.forEach(c=>frage(c,false))}
+ if(R.ende)return;
+ if(modus==='ab')return schrittAb();
+ for(const c of A){
+  if(c.phase!=='fahrt'||c.z<c.p*D+900)continue;
+  if(c.p>=GOAL&&!c.ziel){c.ziel=true;ende(c);return}
+  if(uhr<c.ab)continue;
+  c.tor=null;c.spur=c.heim;frage(c,false);
+ }
+}
+function ende(sieger){
+ if(R.ende)return;R.ende=true;const w=sieger?sieger.t:A[0].p===A[1].p?-1:A[0].p>A[1].p?0:1;first=1-R.first;ton('sieg');
+ A.forEach(c=>{if(c.phase==='frage'||c.phase==='falsch')c.phase='warten';feld(c.t,`<h2>${w<0?'Unentschieden!':c.t===w?'Gewonnen!':'Gut gefahren!'}</h2><p class="q">${c.ok} richtig, ${c.fehl} falsch</p>`)});
+ setTimeout(()=>{$('karte').innerHTML=`<h1>${w<0?'Unentschieden!':who(w)+'<br>gewinnt!'}</h1><p>${A.map(c=>`${T[c.t]}: ${Math.min(GOAL,c.p)}.000 km, ${c.ok} richtig, ${c.fehl} falsch`.replace(/\b0\.000/,'0')).join('<br>')}</p><div class="row"><button class="btn go" data-do="los">Revanche</button><button class="btn" data-do="menue">Zum Start</button></div>${fehlerHtml(R.miss)}`;$('ov').hidden=false;$('ov').scrollTop=0},2200);
+}
+function neu(){
+ R=null;still();A.forEach(c=>{Object.assign(c,neuesAuto(c.t));feld(c.t,`<h2>${T[c.t]}</h2><p class="q">Macht euch bereit!</p>`,true)});
+}
+function los(){
+ if(!bereit)return;neu();$('ov').hidden=true;R={first,start:uhr+2.5,ende:false,miss:[],ab:0};
+ const l=[...$('ampel').children],mein=R;l.forEach(i=>i.className='');$('ampel').hidden=false;
+ [0,700,1400].forEach((ms,i)=>setTimeout(()=>{if(R!==mein)return;l[i].className='r';ton('tip')},ms));
+ setTimeout(()=>{if(R!==mein)return;l.forEach(i=>i.className='g');ton('ja')},2100);
+}
+function menue(){
+ neu();$('ov').hidden=false;
+ $('karte').innerHTML=`<h1><em>Klimazonen</em>-<em>Duell</em></h1><p class="q">10.000 Kilometer vom Pol zum Äquator. Wer ist zuerst da?</p>
+ <ol class="rules"><li>Jedes Tor ist eine Antwort. Tippe auf die richtige Klimazone.</li><li><b>Richtiges Tor:</b> Vollgas, 1.000 Kilometer weiter.</li><li><b>Falsches Tor:</b> Vollbremsung. Danach kommt eine neue Frage.</li><li><b>Nitro:</b> eine schwere Frage für 2.000 Kilometer.</li></ol>
+ <div class="modi">${[['tempo','Rennen','Beide Teams spielen gleichzeitig.'],['ab','Abwechselnd','Ohne Zeitdruck. Erst antworten beide, dann fahren beide.']].map(m=>`<button data-m="${m[0]}" aria-pressed="${modus===m[0]}"><b>${m[1]}</b>${m[2]}</button>`).join('')}</div>
+ <div class="row"><button class="btn go" data-do="los" ${bereit?'':'disabled'}>${bereit?'Rennen starten':'Strecke lädt …'}</button><button class="btn" data-do="say">Vorlesen</button></div>
+ <details><summary>Für Lehrkräfte</summary><p>Beim „Rennen“ tippen beide Teams auf demselben Board. Reagiert euer Board immer nur auf einen Finger, wählt „Abwechselnd“. iPad: am besten im Querformat. Hört ihr keinen Ton, ist das iPad vielleicht stumm geschaltet. Zonen, Temperaturen und Beispiele sind vereinfacht. Bitte mit eurem Lehrwerk abgleichen. Die Bilder sind mit KI erzeugt, keine Fotos. Es werden keine Namen und keine Ergebnisse gespeichert.</p></details>`;
+}
+function vorlesen(el,extra=[]){sprich([...[...el.querySelectorAll('h1,h2,.kl,.q,.rules li,.data div,.msg')].map(e=>e.innerText),...extra])}
+for(const c of A)tippen($('in'+c.t),b=>{if(!R)return;const d=b.dataset.do;
+ if(d==='ans')antwort(c,+b.dataset.i);
+ else if(d==='nitro'&&c.phase==='frage'){ton('tip');frage(c,true)}
+ else if(d==='weiter'&&!R.ende){if(modus==='ab'){if(!R.ab)runde()}else if(c.phase==='falsch'){c.tor=null;c.spur=c.heim;frage(c,false)}}
+ else if(d==='say')vorlesen($('in'+c.t),c.o.map((o,i)=>(c.q.z===undefined?'ABC'[i]+': ':'')+o.t))});
+tippen($('ov'),b=>{if(b.dataset.m){modus=b.dataset.m;for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x===b);return}
+ ({los,menue,say:()=>vorlesen($('karte'))})[b.dataset.do]()});
+tonKnopf($('ton'));
+$('reset').addEventListener('click',()=>{const r=$('reset');
+ if(askT){clearTimeout(askT);askT=null;r.textContent='Neu starten';$('ampel').hidden=true;return menue()}
+ r.textContent='Wirklich?';askT=setTimeout(()=>{askT=null;r.textContent='Neu starten'},4000)});
+
+function anzeige(){
+ for(const c of A){const km=kmVon(c),k2=kmVon(A[1-c.t]),platz=km===k2?'':km>k2?'1.':'2.';
+  setze('k'+c.t,km.toLocaleString('de-DE')+' km');setze('v'+c.t,Math.round(c.v/VB*320)+' km/h');
+  setze('p'+c.t,platz);setze('m'+c.t,platz);$('m'+c.t).style.setProperty('--y',km/100+'%')}
+}
+const setze=(id,s)=>{const e=$(id);if(e.textContent!==s)e.textContent=s};
+let vor=0,traege=0,gross=0;
+function bild(z){
+ requestAnimationFrame(bild);if(document.hidden){vor=z;return}
+ const roh=z-vor,dt=Math.min(.05,roh/1000);vor=z;schritt(dt);
+ if(!bereit)return;
+ for(const s of S)s.mal(uhr,dt);anzeige();motor(A);
+ traege=traege*.96+Math.min(120,roh)*.04;if(++gross>90&&traege>34){gross=0;S.forEach(s=>s.leichter())} // schwache Boards: weniger Bildpunkte
+}
+ladeStrecke().then(()=>{bereit=true;const b=$('karte').querySelector('[data-do=los]');if(b){b.disabled=false;b.textContent='Rennen starten'}},()=>{const b=$('karte').querySelector('[data-do=los]');if(b)b.textContent='Laden hat nicht geklappt. Bitte Seite neu laden.'});
+menue();requestAnimationFrame(bild);
+}
+</script>
+</body>
+</html>
